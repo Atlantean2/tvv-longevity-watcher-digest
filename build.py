@@ -19,9 +19,9 @@ NOTICE = "Not medical advice."
 META = "issues.json"
 E = lambda s: html.escape(str(s), quote=True)
 
-def lab(d, test):
+def lab(d, test, n=None):
     x = datetime.date.fromisoformat(d)
-    return f"{x:%b} {x.day}, {x.year}" + (" · test issue" if test else "")
+    return f"{x:%b} {x.day}, {x.year}" + (f" · Issue No. {n}" if n else (" · test issue" if test else ""))
 
 def render(d, src, test):
     imgs = []
@@ -110,7 +110,7 @@ def main():
     meta = json.load(open(META)) if os.path.exists(META) else {}
     issues = sorted([f[:-5] for f in os.listdir("issues") if re.fullmatch(r"\d{4}-\d{2}-\d{2}\.html", f)], reverse=True)
     if not issues: raise SystemExit("no issues rendered yet")
-    labels = {d: lab(d, meta.get(d, {}).get("test", False)) for d in issues}
+    labels = {d: lab(d, meta.get(d, {}).get("test", False), len(issues) - i) for i, d in enumerate(issues)}
     open("assets/style.css", "w").write(CSS + NAV_CSS)
     open(".nojekyll", "w").write("")
     tabs = "".join(f'<button role="tab" data-d="{d}" aria-selected="false">{E(labels[d])}</button>' for d in issues)

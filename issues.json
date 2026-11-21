@@ -2,5 +2,9 @@
  "2026-11-13": {
   "docx": "Longevity Digest Test 2026-11-13 v1.1.docx",
   "test": true
+ },
+ "2026-11-20": {
+  "docx": "Longevity Digest 2026-11-20 v1.0 mh.docx",
+  "test": false
  }
 }
