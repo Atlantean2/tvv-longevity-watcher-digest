@@ -2,7 +2,7 @@
 
 Usage (run from this folder):
   python3 build.py                                   # rebuild index.html + style.css from issues/*.html + issues.json
-  python3 build.py YYYY-MM-DD "path/to/issue.docx" [--test]   # render that docx to issues/YYYY-MM-DD.html, then rebuild index
+  python3 build.py YYYY-MM-DD "path/to/issue.docx" [--test] [--num N]   # issue number read from docx "Issue #N" unless --num given   # render that docx to issues/YYYY-MM-DD.html, then rebuild index
 
 Every source stays a clickable https link; the docx Sources list is kept. Footer: Not medical advice.
 Nothing is invented: text comes from the docx via mammoth; only layout classes are added.
@@ -67,7 +67,14 @@ def render(d, src, test):
             f'<body><main id="issue">{b}</main></body></html>')
     open(f"issues/{d}.html", "w").write(page)
     meta = json.load(open(META)) if os.path.exists(META) else {}
+    num = None
+    for i, x in enumerate(sys.argv):
+        if x == "--num" and i + 1 < len(sys.argv): num = int(sys.argv[i + 1])
+    if num is None:
+        m = re.search(r"Issue\s*(?:#|No\.?)\s*(\d+)", re.sub(r"<[^>]+>", " ", b[:3000]))
+        num = int(m.group(1)) if m else meta.get(d, {}).get("num")
     meta[d] = {"test": bool(test), "docx": os.path.basename(src)}
+    if num: meta[d]["num"] = num
     json.dump(meta, open(META, "w"), indent=1, sort_keys=True)
     print("rendered", d, len(b), "chars")
 
@@ -110,7 +117,7 @@ def main():
     meta = json.load(open(META)) if os.path.exists(META) else {}
     issues = sorted([f[:-5] for f in os.listdir("issues") if re.fullmatch(r"\d{4}-\d{2}-\d{2}\.html", f)], reverse=True)
     if not issues: raise SystemExit("no issues rendered yet")
-    labels = {d: lab(d, meta.get(d, {}).get("test", False), len(issues) - i) for i, d in enumerate(issues)}
+    labels = {d: lab(d, meta.get(d, {}).get("test", False), meta.get(d, {}).get("num")) for d in issues}
     open("assets/style.css", "w").write(CSS + NAV_CSS)
     open(".nojekyll", "w").write("")
     tabs = "".join(f'<button role="tab" data-d="{d}" aria-selected="false">{E(labels[d])}</button>' for d in issues)
@@ -131,7 +138,8 @@ addEventListener('hashchange',()=>{if(!go())show(location.hash.slice(1))});show(
     print("index.html:", len(issues), "issue(s)")
 
 if __name__ == "__main__":
-    a = [x for x in sys.argv[1:] if not x.startswith("--")]
+    r = sys.argv[1:]
+    a = [x for i, x in enumerate(r) if not x.startswith("--") and (i == 0 or r[i-1] != "--num")]
     if len(a) == 2: render(a[0], a[1], "--test" in sys.argv)
     elif a: raise SystemExit(__doc__)
     main()
